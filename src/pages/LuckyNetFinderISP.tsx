@@ -5,12 +5,16 @@ import {
 import "./landing-isp.css";
 
 // Landing de campaña Meta Ads: Lucky Net Finder para ISPs y wisperos (Veracruz).
-// La conversión de la campaña es el clic a WhatsApp (evento Contact del pixel).
+// Contact se registra únicamente al continuar a WhatsApp con un perfil comercial válido.
 // Diseño: Hallmark, tema Dusk en papel claro con la paleta de Lucky (estilos en ./landing-isp.css, con alcance .hm).
 // Fotos: generadas con IA (Magnific) como sustitutos, en /public/landing-isp; se cambian por fotos reales.
 const WHATSAPP_NUMBER = "522299124066"; // José Luis (Wicho): contesta y manda la liga de la demo
-const WHATSAPP_MESSAGE = "Hola José Luis, vi el anuncio de Lucky Net Finder y quiero la demo.";
-const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`;
+const CONTACT_PROFILES = [
+  { value: "isp_wisp", label: "Soy ISP o WISP", message: "Soy ISP o WISP." },
+  { value: "installer_integrator", label: "Soy instalador o integrador", message: "Soy instalador o integrador." },
+  { value: "end_customer", label: "Busco internet para mi casa o negocio", message: "" },
+] as const;
+type ContactProfile = (typeof CONTACT_PROFILES)[number]["value"];
 const PHONE_DISPLAY = "229 912 4066";
 const PHONE_TEL = "+522299124066";
 const CTA_LABEL = "Pide tu demo por WhatsApp";
@@ -26,11 +30,27 @@ declare global {
   }
 }
 
-const trackContact = (placement: string) => {
-  window.fbq?.("track", "Contact", {
-    content_name: "Lucky Net Finder ISP",
-    content_category: placement,
-  });
+const trackContact = (placement: string, profile: ContactProfile) => {
+  if (profile === "end_customer") return;
+  try {
+    window.fbq?.("track", "Contact", {
+      content_name: "Lucky Net Finder ISP",
+      content_category: placement,
+      lead_profile: profile,
+      lead_qualified: true,
+      contact_channel: "whatsapp",
+    });
+  } catch { /* El contacto sigue disponible si el pixel está bloqueado. */ }
+};
+
+const trackOtherContact = (event: string, placement: string) => {
+  try {
+    window.fbq?.("trackCustom", event, {
+      content_name: "Lucky Net Finder ISP",
+      content_category: placement,
+      lead_qualified: false,
+    });
+  } catch { /* La navegación no depende del pixel. */ }
 };
 
 // Logo oficial de WhatsApp (trazo de Simple Icons, CC0); toma el color del texto del botón.
@@ -40,17 +60,11 @@ const WhatsAppIcon = () => (
   </svg>
 );
 
-const WhatsAppButton = ({ placement }: { placement: string }) => (
-  <a
-    className="hm-btn"
-    href={WHATSAPP_URL}
-    target="_blank"
-    rel="noopener noreferrer"
-    onClick={() => trackContact(placement)}
-  >
+const WhatsAppButton = ({ placement, onClick }: { placement: string; onClick: (placement: string) => void }) => (
+  <button type="button" className="hm-btn" aria-haspopup="dialog" onClick={() => onClick(placement)}>
     <WhatsAppIcon />
     {CTA_LABEL}
-  </a>
+  </button>
 );
 
 const steps = [
@@ -110,6 +124,20 @@ const CoverageCheck = ({ rise = false }: { rise?: boolean }) => {
 
 const LuckyNetFinderISP = () => {
   const [step, setStep] = useState(0);
+  const qualificationRef = useRef<HTMLDialogElement>(null);
+  const [contactPlacement, setContactPlacement] = useState("");
+  const [contactProfile, setContactProfile] = useState<ContactProfile | "">("");
+  const openQualification = (placement: string) => {
+    setContactPlacement(placement);
+    setContactProfile("");
+    qualificationRef.current?.showModal();
+  };
+  const selectedProfile = CONTACT_PROFILES.find((profile) => profile.value === contactProfile);
+  const qualifiedWhatsAppUrl = selectedProfile && selectedProfile.value !== "end_customer"
+    ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+        `Hola José Luis, vi el anuncio de Lucky Net Finder. ${selectedProfile.message} Quiero la demo para cotizar conectividad para mis clientes.`,
+      )}`
+    : null;
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     try { return localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light"; } catch { return "light"; }
   });
@@ -194,7 +222,7 @@ const LuckyNetFinderISP = () => {
             >
               {theme === "light" ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
             </button>
-            <div className="hm-mast__action"><WhatsAppButton placement="header" /></div>
+            <div className="hm-mast__action"><WhatsAppButton placement="header" onClick={openQualification} /></div>
           </div>
         </div>
       </header>
@@ -205,7 +233,7 @@ const LuckyNetFinderISP = () => {
           <div className="hm-hero__text">
             <h1>¿Te piden servicio donde tu red no llega?</h1>
             <p className="lead">ISPs y wisperos de Veracruz: checa cobertura en 1 minuto y vende con tu marca.</p>
-            <WhatsAppButton placement="hero" />
+            <WhatsAppButton placement="hero" onClick={openQualification} />
           </div>
           <div className="hm-hero__visual">
             <figure className="hm-hero__photo" data-slot="hero" data-alt="Un técnico de tu red revisando su celular en una azotea con antenas, al atardecer">
@@ -250,7 +278,7 @@ const LuckyNetFinderISP = () => {
                 </button>
               ))}
             </div>
-            <div className="hm-tour__action"><WhatsAppButton placement="como-funciona" /></div>
+            <div className="hm-tour__action"><WhatsAppButton placement="como-funciona" onClick={openQualification} /></div>
           </div>
 
           <div className="hm-tour__panels">
@@ -384,14 +412,63 @@ const LuckyNetFinderISP = () => {
           <h2>¿Tienes un cliente esperando?</h2>
           <p className="lead">Mándanos su ubicación por WhatsApp y en 1 minuto sabes si hay servicio. Nunca más le digas “ahí no llegamos”.</p>
           <div className="hm-close__actions">
-            <WhatsAppButton placement="cta-final" />
-            <a className="hm-btn hm-btn--quiet" href={`tel:${PHONE_TEL}`} onClick={() => trackContact("telefono")}>
+            <WhatsAppButton placement="cta-final" onClick={openQualification} />
+            <a className="hm-btn hm-btn--quiet" href={`tel:${PHONE_TEL}`} onClick={() => trackOtherContact("PhoneContact", "telefono")}>
               <Phone aria-hidden="true" />
               {PHONE_DISPLAY}
             </a>
           </div>
         </div>
       </section>
+
+      <dialog
+        ref={qualificationRef}
+        className="hm-qualification"
+        aria-labelledby="hm-profile-title"
+        aria-describedby="hm-profile-description"
+        onClose={() => setContactProfile("")}
+      >
+        <button type="button" className="hm-qualification__close" aria-label="Cerrar" onClick={() => qualificationRef.current?.close()}>
+          ×
+        </button>
+        <h2 id="hm-profile-title">¿A qué te dedicas?</h2>
+        <p id="hm-profile-description">La demo de Lucky Net Finder es para quienes venden o instalan internet. Elige tu perfil para continuar.</p>
+        <fieldset className="hm-qualification__options">
+          <legend className="sr-only">Tu perfil</legend>
+          {CONTACT_PROFILES.map((profile) => (
+            <label key={profile.value} className="hm-qualification__option">
+              <input
+                type="radio"
+                name="lnf-contact-profile"
+                value={profile.value}
+                checked={contactProfile === profile.value}
+                onChange={() => setContactProfile(profile.value)}
+              />
+              <span>{profile.label}</span>
+            </label>
+          ))}
+        </fieldset>
+        {contactProfile === "end_customer" ? (
+          <div className="hm-qualification__result" role="status">
+            <p>Si buscas internet para uso propio, consulta nuestras soluciones de conectividad y las opciones para tu ubicación.</p>
+            <a className="hm-btn" href="/lucky-net-finder" onClick={() => trackOtherContact("UnqualifiedContact", contactPlacement)}>
+              Ver opciones de conectividad
+            </a>
+          </div>
+        ) : qualifiedWhatsAppUrl && contactProfile ? (
+          <a
+            className="hm-btn"
+            href={qualifiedWhatsAppUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackContact(contactPlacement, contactProfile)}
+          >
+            <WhatsAppIcon />Continuar a WhatsApp
+          </a>
+        ) : (
+          <button type="button" className="hm-btn" disabled>Selecciona tu perfil para continuar</button>
+        )}
+      </dialog>
 
       {/* Footer: statement */}
       <footer className="hm-foot">
@@ -410,17 +487,16 @@ const LuckyNetFinderISP = () => {
         <button type="button" className="hm-top" onClick={scrollToTop} onBlur={onTopBlur} aria-label="Volver arriba">
           <ArrowUp aria-hidden="true" />
         </button>
-        <a
+        <button
+          type="button"
           className="hm-fab"
-          href={WHATSAPP_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => trackContact("flotante")}
+          aria-haspopup="dialog"
+          onClick={() => openQualification("flotante")}
           aria-label={CTA_LABEL}
           title={CTA_LABEL}
         >
           <WhatsAppIcon />
-        </a>
+        </button>
       </div>
     </div>
   );

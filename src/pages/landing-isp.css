@@ -299,3 +299,33 @@ html:has(.hm) { container-type: scroll-state; }
   .hm-tally > div { padding-right: var(--space-sm); }
   .hm-tally > div + div { padding-left: var(--space-sm); }
 }
+
+
+/* Filtro de perfil antes del contacto de la campaña. El dialog hereda ambos temas. */
+.hm-qualification {
+  width: min(32rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem);
+  margin: auto; padding: 2rem; overflow-y: auto;
+  border: 1px solid var(--color-rule); border-radius: 1.25rem;
+  background: var(--color-paper); color: var(--color-ink);
+  box-shadow: var(--shadow-card); font: 1rem/1.55 var(--font-body);
+}
+.hm-qualification::backdrop { background: rgb(8 18 40 / 0.7); }
+.hm .hm-qualification h2 { font-size: clamp(1.5rem, 5vw, 2rem); max-width: none; padding-right: 2rem; }
+.hm-qualification > p { margin: 1rem 0; color: var(--color-ink-2); }
+.hm-qualification__close {
+  position: absolute; top: 0.5rem; right: 0.5rem; display: grid; place-items: center;
+  width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent;
+  color: var(--color-ink); font: 2rem/1 var(--font-body); cursor: pointer;
+}
+.hm-qualification__close:hover { background: var(--color-paper-3); }
+.hm-qualification__options { display: grid; gap: 0.75rem; border: 0; padding: 0; margin: 1.25rem 0; min-width: 0; }
+.hm-qualification__option {
+  display: flex; align-items: center; gap: 0.75rem; padding: 1rem;
+  border: 1px solid var(--color-rule); border-radius: 0.75rem; cursor: pointer;
+}
+.hm-qualification__option:has(input:checked) { border-color: var(--color-accent); background: var(--color-paper-2); }
+.hm-qualification__option input { width: 1.125rem; height: 1.125rem; flex: none; margin: 0; accent-color: var(--color-brand-blue); }
+.hm-qualification .hm-btn { width: 100%; min-height: 48px; padding: 0.875rem 1rem; white-space: normal; line-height: 1.4; text-align: center; }
+.hm-qualification .hm-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+.hm-qualification__result p { margin: 0 0 1rem; color: var(--color-ink-2); }
+.hm-fab { border: 0; cursor: pointer; }
