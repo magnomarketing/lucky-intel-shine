@@ -450,7 +450,7 @@ const LuckyNetFinderISP = () => {
         </fieldset>
         {contactProfile === "end_customer" ? (
           <div className="hm-qualification__result" role="status">
-            <p>Si buscas internet para uso propio, consulta nuestras soluciones de conectividad y las opciones para tu ubicación.</p>
+            <p>Esta herramienta es exclusiva para ISPs y wisperos que buscan conectividad para sus clientes. Si buscas internet para tu casa o negocio, consulta nuestras opciones de conectividad.</p>
             <a className="hm-btn" href="/lucky-net-finder" onClick={() => trackOtherContact("UnqualifiedContact", contactPlacement)}>
               Ver opciones de conectividad
             </a>
